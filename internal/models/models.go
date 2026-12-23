@@ -419,7 +419,8 @@ func safetensorsParams(p string) uint64 {
 	return total
 }
 
-// folderName recovers "org/name" from the HF cache layout, else the folder name.
+// folderName recovers "org/name" from the HF cache layout and from /download's
+// folders, else gives the folder name.
 func folderName(p string) string {
 	parts := strings.Split(p, string(filepath.Separator))
 	for i, s := range parts {
@@ -439,6 +440,10 @@ func folderName(p string) string {
 			}
 			return stem
 		}
+	}
+	// /download keeps original weights in models/org--name.
+	if filepath.Dir(p) == config.ModelsDir() && strings.Contains(filepath.Base(p), "--") {
+		return strings.Replace(filepath.Base(p), "--", "/", 1)
 	}
 	return filepath.Base(p)
 }
@@ -525,10 +530,10 @@ func SaveCache(ms []Model) error { return config.WriteJSON(cachePath(), ms) }
 
 // Bytes formats a size such as "2.4 GB".
 func Bytes(n int64) string {
-	switch {
-	case n >= 1<<30:
+	switch { // a size that would round up to 1024 of a unit is shown in the next one
+	case n >= 1<<30-1<<19:
 		return fmt.Sprintf("%.1f GB", float64(n)/(1<<30))
-	case n >= 1<<20:
+	case n > 1023<<10:
 		return fmt.Sprintf("%.0f MB", float64(n)/(1<<20))
 	}
 	return fmt.Sprintf("%.0f KB", math.Ceil(float64(n)/1024))

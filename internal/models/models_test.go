@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"github.com/Akshat030307/joypad/internal/config"
 )
 
 func put(t *testing.T, p string, b []byte) {
@@ -33,6 +35,7 @@ func TestScanFolders(t *testing.T) {
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // the home folder on Windows
 	t.Setenv("XDG_DATA_HOME", "")
+	t.Setenv("LOCALAPPDATA", filepath.Join(home, "AppData", "Local")) // the data folder on Windows
 	t.Setenv("OLLAMA_MODELS", "")
 	hdr := `{"__metadata__":{"format":"pt"},"w":{"dtype":"F16","shape":[10,30],"data_offsets":[0,600]}}`
 
@@ -48,6 +51,10 @@ func TestScanFolders(t *testing.T) {
 	}
 	put(t, filepath.Join(home, "x/whisper/config.json"), []byte(`{"architectures":["WhisperForConditionalGeneration"]}`))
 	put(t, filepath.Join(home, "x/whisper/model.safetensors"), safetensors(hdr, 600))
+	// Original weights fetched by /download, in models/org--name.
+	dl := filepath.Join(config.ModelsDir(), "org--small")
+	put(t, filepath.Join(dl, "config.json"), []byte(`{"architectures":["GPT2LMHeadModel"]}`))
+	put(t, filepath.Join(dl, "model.safetensors"), safetensors(hdr, 600))
 	put(t, filepath.Join(home, "games/steamapps/a/b.gguf"), []byte("GGUF"))
 	put(t, filepath.Join(home, "bad.gguf"), []byte("GGUF\x03"))
 
@@ -61,14 +68,17 @@ func TestScanFolders(t *testing.T) {
 	if m := got["org/tiny"]; m.Kind != HF || m.Params != 300 || m.CtxTrain != 1024 {
 		t.Errorf("HF cache model: %+v", m)
 	}
+	if m := got["org/small"]; m.Kind != HF {
+		t.Errorf("downloaded weights should be named org/small: %+v", m)
+	}
 	if m := got["whisper"]; m.Kind != Other {
 		t.Errorf("unsupported architecture should be other: %+v", m)
 	}
 	if m := got["bad"]; m.Kind != Other || m.Note == "" {
 		t.Errorf("corrupt file should be listed with a reason: %+v", m)
 	}
-	if len(got) != 3 {
-		t.Errorf("expected 3 models in %s, got %v", home, got)
+	if len(got) != 4 {
+		t.Errorf("expected 4 models in %s, got %v", home, got)
 		for _, m := range all {
 			t.Log("found", m.Path)
 		}
@@ -79,5 +89,20 @@ func TestMemoryNeeded(t *testing.T) {
 	m := Model{Size: 1000, KVPerTok: 10, CtxTrain: 100}
 	if a, b := m.MemoryNeeded(8192), m.MemoryNeeded(100); a != b {
 		t.Errorf("context should be capped at what the model was trained for: %d != %d", a, b)
+	}
+}
+
+func TestBytes(t *testing.T) {
+	for n, want := range map[int64]string{
+		500:          "1 KB",
+		1023 << 10:   "1023 KB",
+		1023<<10 + 1: "1 MB",
+		1073247936:   "1.0 GB", // 1023.5 MiB, which would round to 1024 MB
+		1017 << 20:   "1017 MB",
+		2165044928:   "2.0 GB",
+	} {
+		if got := Bytes(n); got != want {
+			t.Errorf("Bytes(%d) = %q, want %q", n, got, want)
+		}
 	}
 }

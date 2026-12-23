@@ -70,7 +70,7 @@ func (a *App) amountPicker(m models.Model, d train.Data) *picker {
 
 func (a *App) confirmFinetune(p train.Plan) dialog {
 	var b []string
-	b = append(b, fmt.Sprintf("%s %s, trained on %s, %d pass%s.", p.Base.Name, p.Base.Quant, p.Data.Spec, p.Epochs, map[bool]string{true: "es"}[p.Epochs > 1]),
+	b = append(b, fmt.Sprintf("%s, trained on %s, %d pass%s.", strings.TrimSpace(p.Base.Name+" "+p.Base.Quant), p.Data.Spec, p.Epochs, map[bool]string{true: "es"}[p.Epochs > 1]),
 		fmt.Sprintf("The result is a new model, %s %s. The original stays as it is.", p.Name, p.Quant.Name), "")
 	gpu := a.gpu.Total > 0 && p.Device != config.CPU
 	if gpu {

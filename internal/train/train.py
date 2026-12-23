@@ -21,6 +21,23 @@ def fail(message):
     sys.exit(1)
 
 
+def save_tokenizer(tok, folder):
+    """Saves tok so that the GGUF converter can read it too. transformers 5
+    writes extra_special_tokens as a list, which the converter's transformers 4
+    expects as a mapping; as additional_special_tokens both read them alike."""
+    tok.save_pretrained(folder)
+    path = os.path.join(folder, "tokenizer_config.json")
+    with open(path, encoding="utf-8") as f:
+        cfg = json.load(f)
+    extra = cfg.get("extra_special_tokens")
+    if isinstance(extra, list):
+        add = cfg.get("additional_special_tokens") or []
+        cfg["additional_special_tokens"] = add + [t for t in extra if t not in add]
+        del cfg["extra_special_tokens"]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
+
+
 def unexpected(kind, value, tb):
     import traceback
     traceback.print_exception(kind, value, tb, file=sys.stderr)
@@ -149,7 +166,7 @@ if load:
     if hasattr(m.config, "quantization_config"):
         del m.config.quantization_config
     m.save_pretrained(unpacked, safe_serialization=True, max_shard_size="2GB")
-    tok.save_pretrained(unpacked)
+    save_tokenizer(tok, unpacked)
     del m
     gc.collect()
     where, load = unpacked, {}
@@ -292,5 +309,5 @@ kw = dict(load, dtype=torch.bfloat16, low_cpu_mem_usage=True)
 merged = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(where, **kw), a.adapter).merge_and_unload()
 merged.config.use_cache = True
 merged.save_pretrained(a.out, safe_serialization=True, max_shard_size="2GB")
-tok.save_pretrained(a.out)
+save_tokenizer(tok, a.out)
 say(event="done", out=a.out)
