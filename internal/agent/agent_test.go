@@ -43,6 +43,7 @@ func box(t *testing.T) (*Box, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() { b.Close() })
 	return b, dir
 }
 

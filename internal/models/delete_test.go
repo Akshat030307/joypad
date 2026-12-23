@@ -15,7 +15,7 @@ func tree(t *testing.T, root string) string {
 	filepath.WalkDir(root, func(p string, d os.DirEntry, err error) error {
 		if err == nil && !d.IsDir() {
 			r, _ := filepath.Rel(root, p)
-			out = append(out, r)
+			out = append(out, filepath.ToSlash(r))
 		}
 		return nil
 	})

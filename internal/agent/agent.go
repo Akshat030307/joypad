@@ -58,6 +58,9 @@ func Open(dir string) (*Box, error) {
 	return &Box{Dir: dir, root: r}, nil
 }
 
+// Close lets go of the folder. Windows does not delete a folder that is open.
+func (b *Box) Close() error { return b.root.Close() }
+
 // Prompt tells the model where it is.
 func (b *Box) Prompt() string {
 	return "You can work with the files in " + b.Dir + " using the tools provided. Paths are relative to that folder, so a file directly in it is just its name. " +

@@ -26,6 +26,7 @@ func safetensors(hdr string, pad int) []byte {
 func TestScanFolders(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home) // the home folder on Windows
 	t.Setenv("XDG_DATA_HOME", "")
 	t.Setenv("OLLAMA_MODELS", "")
 	hdr := `{"__metadata__":{"format":"pt"},"w":{"dtype":"F16","shape":[10,30],"data_offsets":[0,600]}}`

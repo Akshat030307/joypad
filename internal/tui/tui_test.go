@@ -157,7 +157,12 @@ func TestWhatNeedsApproval(t *testing.T) {
 		{toolsEdits, agent.Action{Kind: agent.Visit, Command: "https://a.example/?x=1"}, false},
 	} {
 		a := testApp(t, 0)
-		a.box, _ = agent.Open(t.TempDir())
+		box, err := agent.Open(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { box.Close() })
+		a.box = box
 		a.mode, a.w, a.h = c.mode, 100, 30
 		a.commands["ls"] = true
 		q := &ask{action: c.act, reply: make(chan bool, 1)}

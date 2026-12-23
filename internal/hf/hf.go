@@ -293,6 +293,7 @@ func fetch(ctx context.Context, j *jobs.Job, r Repo, f File, dst, label string, 
 		return fmt.Errorf("got %d bytes, expected %d (run the download again to resume)", have, f.Size)
 	}
 	if f.SHA256 != "" && hex.EncodeToString(sum.Sum(nil)) != f.SHA256 {
+		out.Close() // Windows does not delete an open file
 		os.Remove(part)
 		return errors.New("checksum mismatch, the corrupt file was discarded")
 	}

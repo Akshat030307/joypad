@@ -21,7 +21,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/Akshat030307/joypad/internal/config"
@@ -108,7 +107,7 @@ func Start(eng *engine.Engine, port int, st State, log func(string)) (*Server, e
 		return nil, fmt.Errorf("reading the API key: %w", err)
 	}
 	l, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
-	if errors.Is(err, syscall.EADDRINUSE) {
+	if addrInUse(err) {
 		return nil, fmt.Errorf("port %d is taken, perhaps by another copy of joypad. Set api_port in config.json to use a different one", port)
 	}
 	if err != nil {
