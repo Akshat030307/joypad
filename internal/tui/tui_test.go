@@ -313,3 +313,25 @@ func TestLinksArePrintedOnce(t *testing.T) {
 		t.Error("changed a normal link")
 	}
 }
+
+func TestLineBreaksAreKept(t *testing.T) {
+	a := testApp(t, 0)
+	lines := func(s string, w int) []string {
+		var out []string
+		for _, l := range strings.Split(ansi.Strip(a.markdown(s, w)), "\n") {
+			if l = strings.TrimSpace(l); l != "" {
+				out = append(out, l)
+			}
+		}
+		return out
+	}
+	if got := lines("Silent screen glows bright,\nThoughts unfold in quiet code,\nAI dreams of sky.", 80); len(got) != 3 {
+		t.Errorf("a haiku should keep its three lines: %q", got)
+	}
+	if got := lines(strings.Repeat("word ", 40), 40); len(got) < 4 {
+		t.Errorf("long lines should still wrap: %q", got)
+	}
+	if got := lines("Uses:\n\n- one\n- two\n\nDone.", 80); len(got) != 4 || !strings.HasSuffix(got[1], "one") || got[3] != "Done." {
+		t.Errorf("lists: %q", got)
+	}
+}

@@ -86,7 +86,8 @@ func (a *App) markdown(s string, w int) string {
 		if lipgloss.HasDarkBackground() {
 			style = "dark"
 		}
-		r, err := glamour.NewTermRenderer(glamour.WithStandardStyle(style), glamour.WithWordWrap(w))
+		r, err := glamour.NewTermRenderer(glamour.WithStandardStyle(style), glamour.WithWordWrap(w),
+			glamour.WithPreservedNewLines()) // models put poems and addresses on separate lines
 		if err != nil {
 			return wrap(s, w)
 		}
