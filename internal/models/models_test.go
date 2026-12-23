@@ -24,7 +24,12 @@ func safetensors(hdr string, pad int) []byte {
 }
 
 func TestScanFolders(t *testing.T) {
-	home := t.TempDir()
+	// The full path: on Windows the temp folder can be given by its short name
+	// (RUNNER~1), while the scan reports the full one.
+	home, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // the home folder on Windows
 	t.Setenv("XDG_DATA_HOME", "")
@@ -47,7 +52,8 @@ func TestScanFolders(t *testing.T) {
 	put(t, filepath.Join(home, "bad.gguf"), []byte("GGUF\x03"))
 
 	got := map[string]Model{}
-	for _, m := range Scan(Options{Supported: map[string]bool{"GPT2LMHeadModel": true}}) {
+	all := Scan(Options{Supported: map[string]bool{"GPT2LMHeadModel": true}})
+	for _, m := range all {
 		if rel, err := filepath.Rel(home, m.Path); err == nil && filepath.IsLocal(rel) {
 			got[m.Name] = m
 		}
@@ -62,7 +68,10 @@ func TestScanFolders(t *testing.T) {
 		t.Errorf("corrupt file should be listed with a reason: %+v", m)
 	}
 	if len(got) != 3 {
-		t.Errorf("expected 3 models, got %v", got)
+		t.Errorf("expected 3 models in %s, got %v", home, got)
+		for _, m := range all {
+			t.Log("found", m.Path)
+		}
 	}
 }
 
