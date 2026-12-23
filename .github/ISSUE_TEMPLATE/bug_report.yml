@@ -1,0 +1,40 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Screenshots of the terminal help.
+    validations:
+      required: true
+  - type: textarea
+    id: version
+    attributes:
+      label: joypad --version
+      description: Paste the output of `joypad --version`.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver
+      description: For example "RTX 4050 6 GB, driver 590, CUDA 13", or "none".
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: The model and quantization involved, if any, for example "Qwen3-4B Q4_K_M".
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        For a failed job, the log from `/jobs`. For a model that will not load or answer, the server
+        log the error message points to. For a failed fine-tune, the end of
+        `~/.cache/joypad/finetune/NAME.log`. Remove anything private first.
+      render: text

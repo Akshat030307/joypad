@@ -1,0 +1,44 @@
+{
+  "name": "joypad",
+  "displayName": "Joypad: local models",
+  "description": "Chat with the models on your own computer, and edit code with them.",
+  "version": "0.1.0",
+  "publisher": "akshat030307",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Akshat030307/joypad" },
+  "bugs": { "url": "https://github.com/Akshat030307/joypad/issues" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["AI", "Chat"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
+  "contributes": {
+    "commands": [
+      { "command": "joypad.edit", "title": "Edit Selection with Local Model", "category": "Joypad" },
+      { "command": "joypad.ask", "title": "Ask Local Model About Selection", "category": "Joypad" },
+      { "command": "joypad.model", "title": "Choose Model", "category": "Joypad" },
+      { "command": "joypad.start", "title": "Start Serving Models", "category": "Joypad" },
+      { "command": "joypad.clear", "title": "New Chat", "category": "Joypad", "icon": "$(add)" }
+    ],
+    "menus": {
+      "editor/context": [
+        { "command": "joypad.ask", "when": "editorHasSelection", "group": "joypad@1" },
+        { "command": "joypad.edit", "when": "editorHasSelection", "group": "joypad@2" }
+      ],
+      "view/title": [{ "command": "joypad.clear", "when": "view == joypad.chat", "group": "navigation" }]
+    },
+    "viewsContainers": { "activitybar": [{ "id": "joypad", "title": "Joypad", "icon": "media/icon.svg" }] },
+    "views": { "joypad": [{ "id": "joypad.chat", "name": "Chat", "type": "webview" }] },
+    "configuration": {
+      "title": "Joypad",
+      "properties": {
+        "joypad.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Where the joypad program is. Empty means ~/.local/bin/joypad, or the one on your PATH."
+        }
+      }
+    }
+  }
+}

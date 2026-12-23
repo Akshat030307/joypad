@@ -1,0 +1,73 @@
+package models
+
+import (
+	"encoding/binary"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+)
+
+func put(t *testing.T, p string, b []byte) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func safetensors(hdr string, pad int) []byte {
+	b := binary.LittleEndian.AppendUint64(nil, uint64(len(hdr)))
+	return append(append(b, hdr...), make([]byte, pad)...)
+}
+
+func TestScanFolders(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_DATA_HOME", "")
+	t.Setenv("OLLAMA_MODELS", "")
+	hdr := `{"__metadata__":{"format":"pt"},"w":{"dtype":"F16","shape":[10,30],"data_offsets":[0,600]}}`
+
+	snap := filepath.Join(home, ".cache/huggingface/hub/models--org--tiny/snapshots/abc")
+	blob := filepath.Join(home, ".cache/huggingface/hub/models--org--tiny/blobs/123")
+	put(t, blob, safetensors(hdr, 600))
+	put(t, filepath.Join(snap, "config.json"), []byte(`{"architectures":["GPT2LMHeadModel"],"n_positions":1024}`))
+	if err := os.Symlink(blob, filepath.Join(snap, "model.safetensors")); err != nil {
+		if runtime.GOOS == "windows" {
+			t.Skip("symlinks need developer mode on Windows:", err)
+		}
+		t.Fatal(err)
+	}
+	put(t, filepath.Join(home, "x/whisper/config.json"), []byte(`{"architectures":["WhisperForConditionalGeneration"]}`))
+	put(t, filepath.Join(home, "x/whisper/model.safetensors"), safetensors(hdr, 600))
+	put(t, filepath.Join(home, "games/steamapps/a/b.gguf"), []byte("GGUF"))
+	put(t, filepath.Join(home, "bad.gguf"), []byte("GGUF\x03"))
+
+	got := map[string]Model{}
+	for _, m := range Scan(Options{Supported: map[string]bool{"GPT2LMHeadModel": true}}) {
+		if rel, err := filepath.Rel(home, m.Path); err == nil && filepath.IsLocal(rel) {
+			got[m.Name] = m
+		}
+	}
+	if m := got["org/tiny"]; m.Kind != HF || m.Params != 300 || m.CtxTrain != 1024 {
+		t.Errorf("HF cache model: %+v", m)
+	}
+	if m := got["whisper"]; m.Kind != Other {
+		t.Errorf("unsupported architecture should be other: %+v", m)
+	}
+	if m := got["bad"]; m.Kind != Other || m.Note == "" {
+		t.Errorf("corrupt file should be listed with a reason: %+v", m)
+	}
+	if len(got) != 3 {
+		t.Errorf("expected 3 models, got %v", got)
+	}
+}
+
+func TestMemoryNeeded(t *testing.T) {
+	m := Model{Size: 1000, KVPerTok: 10, CtxTrain: 100}
+	if a, b := m.MemoryNeeded(8192), m.MemoryNeeded(100); a != b {
+		t.Errorf("context should be capped at what the model was trained for: %d != %d", a, b)
+	}
+}

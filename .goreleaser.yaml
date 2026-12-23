@@ -1,0 +1,106 @@
+# Builds the release: archives for every system, Linux packages, the Homebrew cask and the
+# AUR package. The Windows installer is made separately (.github/workflows/release.yml),
+# because Inno Setup runs on Windows.
+#
+# Try it locally without publishing anything:  goreleaser release --snapshot --clean
+version: 2
+
+project_name: joypad
+
+builds:
+  - id: joypad
+    main: .
+    binary: joypad
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: joypad
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+
+checksum:
+  name_template: checksums.txt
+
+nfpms:
+  - id: packages
+    package_name: joypad
+    file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    vendor: Akshat Chowdhary
+    homepage: https://github.com/Akshat030307/joypad
+    maintainer: Akshat Chowdhary <178899592+Akshat030307@users.noreply.github.com>
+    description: |-
+      Run, chat with, quantize, compare, benchmark and fine-tune local language models,
+      in the terminal. Downloads the llama.cpp engine on first use.
+    license: MIT
+    section: utils
+    formats: [deb, rpm, archlinux]
+    bindir: /usr/bin
+    contents:
+      - src: LICENSE
+        dst: /usr/share/licenses/joypad/LICENSE
+      - src: README.md
+        dst: /usr/share/doc/joypad/README.md
+
+homebrew_casks:
+  - name: joypad
+    ids: [joypad]
+    homepage: https://github.com/Akshat030307/joypad
+    description: Run, chat with, quantize and fine-tune local language models in the terminal
+    license: MIT
+    repository:
+      owner: Akshat030307
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    # Published only when the release has a token for the tap repository.
+    skip_upload: '{{ if isEnvSet "HOMEBREW_TAP_TOKEN" }}false{{ else }}true{{ end }}'
+    hooks:
+      post:
+        # The app is not notarised by Apple, so macOS would refuse to start it.
+        install_steps: |
+          if OS.mac?
+            system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/joypad"]
+          end
+
+aurs:
+  - name: joypad-bin
+    ids: [joypad]
+    homepage: https://github.com/Akshat030307/joypad
+    description: Run, chat with, quantize and fine-tune local language models in the terminal
+    maintainers:
+      - Akshat Chowdhary <178899592+Akshat030307@users.noreply.github.com>
+    license: MIT
+    provides: [joypad]
+    conflicts: [joypad]
+    private_key: "{{ .Env.AUR_KEY }}"
+    git_url: ssh://aur@aur.archlinux.org/joypad-bin.git
+    # Published only when the release has the key of the AUR account.
+    skip_upload: '{{ if isEnvSet "AUR_KEY" }}false{{ else }}true{{ end }}'
+    package: |-
+      install -Dm755 "./joypad" "${pkgdir}/usr/bin/joypad"
+      install -Dm644 "./LICENSE" "${pkgdir}/usr/share/licenses/joypad/LICENSE"
+
+release:
+  github:
+    owner: Akshat030307
+    name: joypad
+  footer: |
+    **Install:** see the [README](https://github.com/Akshat030307/joypad#install). On Windows,
+    run the `setup.exe` for your processor; it may take a minute after this release appears.
+    The first start downloads the llama.cpp engine for your computer.
+
+changelog:
+  use: github
+  sort: asc

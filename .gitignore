@@ -1,0 +1,17 @@
+# the app, as built by `go build`
+/joypad
+/dist/
+
+# VS Code extension packages
+*.vsix
+node_modules/
+
+# editors and systems
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc
